@@ -1,6 +1,6 @@
 # 🔧 Система заявок на ремонт насосного оборудования
 
-**ЛР7 · Каркас ASP.NET Core Web API**<br>
+**ЛР8 · REST API заявок на ремонт**<br>
 КГЭУ · РИС и Web · семестр 1, 2026/2027
 
 > ⚠️ **Статус темы:** запас, ждём утверждения преподавателем. Временная тема — заявки на ремонт насосного оборудования энергопредприятия.
@@ -37,9 +37,10 @@
 | ЛР5 | Форма и список в памяти | [Проверка формы и сброса данных](docs/reports/lab-05.md) |
 | ЛР6 | Клиент API и mock | [Отчёт и снимки Network](docs/reports/lab-06.md) |
 | ЛР7 | Каркас ASP.NET Core Web API | [Отчёт и проверка доступности](docs/reports/lab-07.md) |
-| ЛР8–ЛР13 | Последующие работы курса | Будут добавляться в этот же репозиторий |
+| ЛР8 | REST API и данные в памяти | [Отчёт](docs/reports/lab-08.md) · [Коллекция Postman](docs/api-collection/repair-requests.postman_collection.json) |
+| ЛР9–ЛР13 | Последующие работы курса | Будут добавляться в этот же репозиторий |
 
-## Запуск сервера ЛР7
+## Запуск сервера ЛР7–ЛР8
 
 Нужен .NET SDK 10. Проверено на версии 10.0.405. Из корня репозитория выполните команды
 
@@ -51,11 +52,25 @@ dotnet run
 
 Профиль `http` запускает API в среде Development по адресу `http://localhost:5000`. Оставьте терминал открытым.
 
-1. Откройте [Swagger](http://localhost:5000/swagger). После перенаправления на [страницу Swagger UI](http://localhost:5000/swagger/index.html) видны два GET-маршрута. Выберите `/health`, затем **Try it out** и **Execute**.
+1. Откройте [Swagger](http://localhost:5000/swagger). После перенаправления на [страницу Swagger UI](http://localhost:5000/swagger/index.html) видны служебные маршруты и операции с заявками. Выберите `/health`, затем **Try it out** и **Execute**.
 2. Отдельно откройте [GET /health](http://localhost:5000/health). Ожидается HTTP `200` и текст `ok`. Это проверка доступности процесса (liveness). Она не проверяет создание заявки или сохранение данных.
-3. Откройте [GET /info](http://localhost:5000/info). В JSON должны быть имя приложения, среда `Development` и пометка «ЛР7».
+3. Откройте [GET /info](http://localhost:5000/info). В JSON должны быть имя приложения, среда `Development` и пометка «ЛР8».
 
-Для остановки нажмите Ctrl+C. В ЛР7 Vue работает отдельно. Данные заявок пока хранятся в памяти клиентского mock и пропадают после перезапуска клиента или перезагрузки вкладки. Серверное создание заявок появится в ЛР8.
+Для остановки нажмите Ctrl+C. В ЛР8 заявки хранятся в памяти процесса API и исчезают при его перезапуске. Vue по умолчанию использует собственный mock. PostgreSQL и авторизация пока не подключены.
+
+## Проверка REST API ЛР8
+
+Импортируйте [коллекцию](docs/api-collection/repair-requests.postman_collection.json) в Postman. Запустите всю коллекцию через Run в исходном порядке. Переменная `baseUrl` уже равна `http://localhost:5000`. После каждого успешного POST тест сохраняет полученный `id` для следующих запросов.
+
+| Запрос | Тело | Результат |
+|---|---|---|
+| `GET /api/repair-requests` | Нет | `200`, после запуска пустой массив `[]` |
+| `POST /api/repair-requests` | `{"title":"Вибрация насоса","siteId":2,"description":"Стук при запуске насоса"}` | `201`, адрес в `Location`, поля `id`, `number`, `status: New`, `assigneeUserId: null` |
+| `GET /api/repair-requests/{id}` | Нет | `200` или `404` |
+| `PATCH /api/repair-requests/{id}/assignee` | `{"assigneeUserId":5}` | `200`, статус сохраняется |
+| `PATCH /api/repair-requests/{id}/status` | `{"status":"InProgress"}` | `200`, без назначения `409` |
+
+Учебные участки имеют номера 2, 4 и 7. Автором считается диспетчер с `id = 3`. Для назначения доступны инженеры 5, 17 и 18. После назначения допустим переход `New → InProgress`, затем `Closed` либо `Cancelled` с непустой `cancellationReason`. Завершённые заявки нельзя переназначить или открыть повторно.
 
 ## Запуск клиента ЛР3–ЛР6
 
@@ -99,6 +114,8 @@ npm run dev
 ├── backend/
 ├── frontend/
 └── docs/
+    ├── api-collection/
+    │   └── repair-requests.postman_collection.json
     ├── reports/
     │   ├── lab-04.md
     │   ├── new.png
@@ -108,7 +125,9 @@ npm run dev
     │   ├── ok6.jpg
     │   ├── fail6.jpg
     │   ├── offline6.jpg
-    │   └── lab-07.md
+    │   ├── lab-07.md
+    │   ├── lab-08.md
+    │   └── lab-08-log.png
     ├── project-proposal.md
     ├── lab-01-requirements.md
     ├── architecture.md
@@ -126,5 +145,6 @@ npm run dev
 - [Методичка ЛР5](https://martitrofan.github.io/ris-web-labs-2026/#/labs/05/method)
 - [Методичка ЛР6](https://martitrofan.github.io/ris-web-labs-2026/#/labs/06/method)
 - [Методичка ЛР7](https://martitrofan.github.io/ris-web-labs-2026/#/labs/07/method)
+- [Методичка ЛР8](https://martitrofan.github.io/ris-web-labs-2026/#/labs/08/method)
 - [Официальный репозиторий материалов курса](https://github.com/martitrofan/ris-web-labs-2026)
 - [Пример проекта лабораторных](https://github.com/martitrofan/labs_samples)

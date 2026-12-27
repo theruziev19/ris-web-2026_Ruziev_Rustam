@@ -1,0 +1,519 @@
+{
+  "info": {
+    "name": "ЛР8 · Заявки на ремонт насосов",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "200 · Список",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/repair-requests"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Проверка ответа\", () => {",
+              "  pm.expect(payload).to.be.an('array');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "201 · Создать заявку",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/repair-requests",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Насос участка Б не запускается\",\n  \"siteId\": 2,\n  \"description\": \"После грозы гудит и останавливается\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Проверка ответа\", () => {",
+              "  pm.expect(payload.id).to.be.a('number').above(0);",
+              "  pm.expect(payload.number).to.be.a('string').and.not.empty;",
+              "  pm.expect(payload.status).to.equal('New');",
+              "  pm.expect(payload.assigneeUserId).to.be.null;",
+              "  pm.expect(pm.response.headers.get('Location')).to.include('/api/repair-requests/' + payload.id);",
+              "  pm.collectionVariables.set('id', String(payload.id));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "400 · Короткая тема",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/repair-requests",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"abc\",\n  \"siteId\": 2,\n  \"description\": \"После грозы гудит и останавливается\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const payload = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "404 · Несуществующая заявка",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/repair-requests/999999"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));",
+              "const payload = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "200 · Прочитать созданную заявку",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Проверка ответа\", () => {",
+              "  pm.expect(String(payload.id)).to.equal(pm.collectionVariables.get('id'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "409 · Начать без инженера",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "const payload = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "200 · Назначить инженера",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}/assignee",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assigneeUserId\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Проверка ответа\", () => {",
+              "  pm.expect(payload.assigneeUserId).to.equal(5);",
+              "  pm.expect(payload.status).to.equal('New');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "200 · Взять в работу",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Проверка ответа\", () => {",
+              "  pm.expect(payload.status).to.equal('InProgress');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "200 · Закрыть",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Closed\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Проверка ответа\", () => {",
+              "  pm.expect(payload.status).to.equal('Closed');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "409 · Повторно начать закрытую заявку",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 409\", () => pm.response.to.have.status(409));",
+              "const payload = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "201 · Создать вторую заявку",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/repair-requests",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Повторная заявка на осмотр\",\n  \"siteId\": 2,\n  \"description\": \"После грозы гудит и останавливается\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Проверка ответа\", () => {",
+              "  pm.expect(payload.id).to.be.a('number').above(0);",
+              "  pm.expect(payload.number).to.be.a('string').and.not.empty;",
+              "  pm.expect(payload.status).to.equal('New');",
+              "  pm.expect(payload.assigneeUserId).to.be.null;",
+              "  pm.expect(pm.response.headers.get('Location')).to.include('/api/repair-requests/' + payload.id);",
+              "  pm.collectionVariables.set('id', String(payload.id));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "200 · Назначить инженера второй заявки",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}/assignee",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assigneeUserId\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "200 · Начать второй ремонт",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "400 · Отменить без причины",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Cancelled\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 400\", () => pm.response.to.have.status(400));",
+              "const payload = pm.response.json();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "200 · Отменить с причиной",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Cancelled\",\n  \"cancellationReason\": \"Дубликат заявки\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "const payload = pm.response.json();",
+              "pm.test(\"Проверка ответа\", () => {",
+              "  pm.expect(payload.status).to.equal('Cancelled');",
+              "  pm.expect(payload.cancellationReason).to.equal('Дубликат заявки');",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

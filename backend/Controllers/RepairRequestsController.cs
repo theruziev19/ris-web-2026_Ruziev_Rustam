@@ -1,0 +1,45 @@
+using Backend.Dtos;
+using Backend.Services;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Backend.Controllers;
+
+[ApiController]
+[Route("api/repair-requests")]
+[ProducesResponseType<ProblemDetails>(500)]
+public sealed class RepairRequestsController(RepairRequestService service) : ControllerBase
+{
+    [HttpGet]
+    [ProducesResponseType<RepairRequestResponse[]>(200)]
+    public RepairRequestResponse[] List() => service.List();
+
+    [HttpGet("{id:int}")]
+    [ProducesResponseType<RepairRequestResponse>(200)]
+    [ProducesResponseType<ProblemDetails>(404)]
+    public RepairRequestResponse Get(int id) => service.Get(id);
+
+    [HttpPost]
+    [ProducesResponseType<RepairRequestResponse>(201)]
+    [ProducesResponseType<ProblemDetails>(400)]
+    public ActionResult<RepairRequestResponse> Create(CreateRepairRequest body)
+    {
+        HttpContext.Items["siteId"] = body.SiteId;
+        var item = service.Create(body);
+        return CreatedAtAction(nameof(Get), new { id = item.Id }, item);
+    }
+
+    [HttpPatch("{id:int}/assignee")]
+    [ProducesResponseType<RepairRequestResponse>(200)]
+    [ProducesResponseType<ProblemDetails>(400)]
+    [ProducesResponseType<ProblemDetails>(404)]
+    [ProducesResponseType<ProblemDetails>(409)]
+    public RepairRequestResponse Assign(int id, AssignEngineer body)
+        => service.Assign(id, body.AssigneeUserId);
+
+    [HttpPatch("{id:int}/status")]
+    [ProducesResponseType<RepairRequestResponse>(200)]
+    [ProducesResponseType<ProblemDetails>(400)]
+    [ProducesResponseType<ProblemDetails>(404)]
+    [ProducesResponseType<ProblemDetails>(409)]
+    public RepairRequestResponse Change(int id, ChangeStatus body) => service.Change(id, body);
+}
