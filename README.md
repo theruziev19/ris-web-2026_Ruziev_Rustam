@@ -1,6 +1,6 @@
 # 🔧 Система заявок на ремонт насосного оборудования
 
-**ЛР8 · REST API заявок на ремонт**<br>
+**ЛР9 · PostgreSQL и SQL**<br>
 КГЭУ · РИС и Web · семестр 1, 2026/2027
 
 > ⚠️ **Статус темы:** запас, ждём утверждения преподавателем. Временная тема — заявки на ремонт насосного оборудования энергопредприятия.
@@ -38,7 +38,30 @@
 | ЛР6 | Клиент API и mock | [Отчёт и снимки Network](docs/reports/lab-06.md) |
 | ЛР7 | Каркас ASP.NET Core Web API | [Отчёт и проверка доступности](docs/reports/lab-07.md) |
 | ЛР8 | REST API и данные в памяти | [Отчёт](docs/reports/lab-08.md) · [Коллекция Postman](docs/api-collection/repair-requests.postman_collection.json) |
-| ЛР9–ЛР13 | Последующие работы курса | Будут добавляться в этот же репозиторий |
+| ЛР9 | PostgreSQL и SQL | [Скрипты](db/) · [Отчёт с результатами](docs/reports/lab-09.md) |
+| ЛР10–ЛР13 | Последующие работы курса | Будут добавляться в этот же репозиторий |
+
+## PostgreSQL и SQL · ЛР9
+
+Для запуска нужны работающий PostgreSQL, утилиты `createdb` и `psql` и право создать учебную базу. Проверено на PostgreSQL 17.12. Используйте локальную учётную запись PostgreSQL. Если утилита запрашивает пароль, введите его в терминале.
+
+Из корня репозитория один раз создайте отдельную базу.
+
+```bash
+createdb course_repairs
+```
+
+Если база с таким именем уже существует, сначала убедитесь, что она предназначена только для этой работы. **Повторный запуск `schema.sql` удаляет таблицы `repair_requests`, `users` и `sites` вместе с их данными** и создаёт их заново. Скрипт проверяет имя базы, работает в схеме `public` и не использует `CASCADE`.
+
+```bash
+psql -X -v ON_ERROR_STOP=1 -d course_repairs -f db/schema.sql
+psql -X -v ON_ERROR_STOP=1 -d course_repairs -f db/seed.sql
+psql -X -v ON_ERROR_STOP=1 -d course_repairs -f db/queries.sql
+```
+
+Для повторного просмотра результатов запускайте только `queries.sql`. Он показывает новые заявки, журнал участка № 7, названия участков для всех заявок и количество заявок по статусам. Для проверки сохранности данных перезапустите свой учебный экземпляр PostgreSQL и снова выполните только последнюю команду.
+
+В ЛР9 SQL выполняется отдельно от клиента и API. Сервер ЛР8 по-прежнему хранит свой список в памяти. [Отчёт](docs/reports/lab-09.md) содержит результаты четырёх запросов и отдельную проверку недопустимого статуса.
 
 ## Запуск сервера ЛР7–ЛР8
 
@@ -112,6 +135,10 @@ npm run dev
 .
 ├── README.md
 ├── backend/
+├── db/
+│   ├── schema.sql
+│   ├── seed.sql
+│   └── queries.sql
 ├── frontend/
 └── docs/
     ├── api-collection/
@@ -127,7 +154,8 @@ npm run dev
     │   ├── offline6.jpg
     │   ├── lab-07.md
     │   ├── lab-08.md
-    │   └── lab-08-log.png
+    │   ├── lab-08-log.png
+    │   └── lab-09.md
     ├── project-proposal.md
     ├── lab-01-requirements.md
     ├── architecture.md
@@ -146,5 +174,6 @@ npm run dev
 - [Методичка ЛР6](https://martitrofan.github.io/ris-web-labs-2026/#/labs/06/method)
 - [Методичка ЛР7](https://martitrofan.github.io/ris-web-labs-2026/#/labs/07/method)
 - [Методичка ЛР8](https://martitrofan.github.io/ris-web-labs-2026/#/labs/08/method)
+- [Методичка ЛР9](https://martitrofan.github.io/ris-web-labs-2026/#/labs/09/method)
 - [Официальный репозиторий материалов курса](https://github.com/martitrofan/ris-web-labs-2026)
 - [Пример проекта лабораторных](https://github.com/martitrofan/labs_samples)
