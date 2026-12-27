@@ -13,3 +13,5 @@ dist/
 *.p12
 .vs/
 .idea/
+appsettings.Local.json
+secrets.json

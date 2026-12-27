@@ -1,6 +1,6 @@
 # 🔧 Система заявок на ремонт насосного оборудования
 
-**ЛР9 · PostgreSQL и SQL**<br>
+**ЛР10 · EF Core и PostgreSQL**<br>
 КГЭУ · РИС и Web · семестр 1, 2026/2027
 
 > ⚠️ **Статус темы:** запас, ждём утверждения преподавателем. Временная тема — заявки на ремонт насосного оборудования энергопредприятия.
@@ -39,7 +39,8 @@
 | ЛР7 | Каркас ASP.NET Core Web API | [Отчёт и проверка доступности](docs/reports/lab-07.md) |
 | ЛР8 | REST API и данные в памяти | [Отчёт](docs/reports/lab-08.md) · [Коллекция Postman](docs/api-collection/repair-requests.postman_collection.json) |
 | ЛР9 | PostgreSQL и SQL | [Скрипты](db/) · [Отчёт с результатами](docs/reports/lab-09.md) |
-| ЛР10–ЛР13 | Последующие работы курса | Будут добавляться в этот же репозиторий |
+| ЛР10 | EF Core и PostgreSQL | [Миграции](backend/Migrations/) · [Отчёт и рестарт-тест](docs/reports/lab-10.md) |
+| ЛР11–ЛР13 | Последующие работы курса | Будут добавляться в этот же репозиторий |
 
 ## PostgreSQL и SQL · ЛР9
 
@@ -61,33 +62,51 @@ psql -X -v ON_ERROR_STOP=1 -d course_repairs -f db/queries.sql
 
 Для повторного просмотра результатов запускайте только `queries.sql`. Он показывает новые заявки, журнал участка № 7, названия участков для всех заявок и количество заявок по статусам. Для проверки сохранности данных перезапустите свой учебный экземпляр PostgreSQL и снова выполните только последнюю команду.
 
-В ЛР9 SQL выполняется отдельно от клиента и API. Сервер ЛР8 по-прежнему хранит свой список в памяти. [Отчёт](docs/reports/lab-09.md) содержит результаты четырёх запросов и отдельную проверку недопустимого статуса.
+В ЛР9 SQL выполняется отдельно от клиента и API. Для API с ЛР10 используется отдельная база `course_repairs_ef`. [Отчёт](docs/reports/lab-09.md) содержит результаты четырёх запросов и отдельную проверку недопустимого статуса.
 
-## Запуск сервера ЛР7–ЛР8
+## Запуск сервера с PostgreSQL · ЛР10
 
-Нужен .NET SDK 10. Проверено на версии 10.0.405. Из корня репозитория выполните команды
+Проверено на .NET SDK 10.0.405, EF Core 10.0.16, Npgsql.EntityFrameworkCore.PostgreSQL 10.0.4 и PostgreSQL 17.12. Запустите PostgreSQL. Из корня репозитория один раз создайте пустую учебную базу и восстановите зависимости.
 
 ```bash
+createdb course_repairs_ef
 cd backend
 dotnet restore
+dotnet tool install --global dotnet-ef --version 10.0.16
+dotnet ef --version
+```
+
+Если `dotnet-ef` уже установлен, проверьте его версию и при необходимости используйте `dotnet tool update --global dotnet-ef --version 10.0.16`. Убедитесь, что каталог инструментов .NET входит в `PATH`.
+
+Для `ConnectionStrings:Default` задайте переменную среды `ConnectionStrings__Default`. В Bash следующая команда запрашивает строку без отображения ввода. Введите полную локальную строку Npgsql для базы `course_repairs_ef` с параметрами Host, Port, Database, Username и при необходимости Password. Для PowerShell можно использовать `$env:ConnectionStrings__Default = Read-Host -MaskInput` в PowerShell 7.1 или новее.
+
+```bash
+read -rs -p "Строка подключения Npgsql: " ConnectionStrings__Default
+echo
+export ConnectionStrings__Default
+dotnet ef database update
 dotnet run
 ```
+
+Обе команды используют одинаковую переменную в текущем терминале. При открытии нового терминала задайте её заново. Не сохраняйте строку подключения в файлах репозитория.
+
+Миграция [InitialCreate](backend/Migrations/) уже включена в проект. Она создаёт таблицы, три участка и пять пользователей. Для этой базы не запускайте скрипты пересоздания и заполнения из ЛР9. При изменении модели добавьте новую миграцию и примените её через `dotnet ef database update`.
 
 Профиль `http` запускает API в среде Development по адресу `http://localhost:5000`. Оставьте терминал открытым.
 
 1. Откройте [Swagger](http://localhost:5000/swagger). После перенаправления на [страницу Swagger UI](http://localhost:5000/swagger/index.html) видны служебные маршруты и операции с заявками. Выберите `/health`, затем **Try it out** и **Execute**.
 2. Отдельно откройте [GET /health](http://localhost:5000/health). Ожидается HTTP `200` и текст `ok`. Это проверка доступности процесса (liveness). Она не проверяет создание заявки или сохранение данных.
-3. Откройте [GET /info](http://localhost:5000/info). В JSON должны быть имя приложения, среда `Development` и пометка «ЛР8».
+3. Откройте [GET /info](http://localhost:5000/info). В JSON должны быть имя приложения, среда `Development` и пометка «ЛР10».
 
-Для остановки нажмите Ctrl+C. В ЛР8 заявки хранятся в памяти процесса API и исчезают при его перезапуске. Vue по умолчанию использует собственный mock. PostgreSQL и авторизация пока не подключены.
+Для проверки сохранности создайте заявку через Swagger и запишите `id`, `number` и `title` из ответа. Остановите API через Ctrl+C. Снова выполните `dotnet run` в том же терминале и откройте `GET /api/repair-requests/{id}`. Все три значения должны совпасть. Заявки и изменения обоих PATCH сохраняются в PostgreSQL. Vue пока использует отдельный mock.
 
-## Проверка REST API ЛР8
+## Проверка REST API ЛР8–ЛР10
 
 Импортируйте [коллекцию](docs/api-collection/repair-requests.postman_collection.json) в Postman. Запустите всю коллекцию через Run в исходном порядке. Переменная `baseUrl` уже равна `http://localhost:5000`. После каждого успешного POST тест сохраняет полученный `id` для следующих запросов.
 
 | Запрос | Тело | Результат |
 |---|---|---|
-| `GET /api/repair-requests` | Нет | `200`, после запуска пустой массив `[]` |
+| `GET /api/repair-requests` | Нет | `200`, до первого создания пустой массив `[]` |
 | `POST /api/repair-requests` | `{"title":"Вибрация насоса","siteId":2,"description":"Стук при запуске насоса"}` | `201`, адрес в `Location`, поля `id`, `number`, `status: New`, `assigneeUserId: null` |
 | `GET /api/repair-requests/{id}` | Нет | `200` или `404` |
 | `PATCH /api/repair-requests/{id}/assignee` | `{"assigneeUserId":5}` | `200`, статус сохраняется |
@@ -155,7 +174,8 @@ npm run dev
     │   ├── lab-07.md
     │   ├── lab-08.md
     │   ├── lab-08-log.png
-    │   └── lab-09.md
+    │   ├── lab-09.md
+    │   └── lab-10.md
     ├── project-proposal.md
     ├── lab-01-requirements.md
     ├── architecture.md
@@ -175,5 +195,6 @@ npm run dev
 - [Методичка ЛР7](https://martitrofan.github.io/ris-web-labs-2026/#/labs/07/method)
 - [Методичка ЛР8](https://martitrofan.github.io/ris-web-labs-2026/#/labs/08/method)
 - [Методичка ЛР9](https://martitrofan.github.io/ris-web-labs-2026/#/labs/09/method)
+- [Методичка ЛР10](https://martitrofan.github.io/ris-web-labs-2026/#/labs/10/method)
 - [Официальный репозиторий материалов курса](https://github.com/martitrofan/ris-web-labs-2026)
 - [Пример проекта лабораторных](https://github.com/martitrofan/labs_samples)

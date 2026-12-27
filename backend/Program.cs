@@ -1,9 +1,15 @@
+using Backend.Data;
+using Microsoft.EntityFrameworkCore;
 using Backend.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddControllers().AddJsonOptions(options =>
     options.JsonSerializerOptions.NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.Strict);
-builder.Services.AddSingleton<RepairRequestService>();
+var connection = builder.Configuration.GetConnectionString("Default");
+if (string.IsNullOrWhiteSpace(connection))
+    throw new InvalidOperationException("Задайте ConnectionStrings:Default перед запуском API.");
+builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(connection));
+builder.Services.AddScoped<RepairRequestService>();
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<IAppInfoService, AppInfoService>();
 
