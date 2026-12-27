@@ -1,3 +1,4 @@
+using Backend.Auth;
 using Backend.Data;
 using Backend.Dtos;
 using Backend.Models;
@@ -10,9 +11,11 @@ public sealed class RequestRuleException(int status, string message) : Exception
     public int Status { get; } = status;
 }
 
-public sealed class RepairRequestService(AppDbContext db)
+public sealed class RepairRequestService(AppDbContext db, CurrentUser actor)
 {
-    private const int DispatcherId = 3;
+    private IQueryable<RepairRequest> VisibleRequests() => actor.IsEngineer
+        ? db.RepairRequests.Where(r => r.AssigneeUserId == actor.Id)
+        : db.RepairRequests;
 
     private static IQueryable<RepairRequestResponse> Responses(IQueryable<RepairRequest> query) =>
         query.AsNoTracking().Select(r => new RepairRequestResponse(
@@ -22,10 +25,10 @@ public sealed class RepairRequestService(AppDbContext db)
             r.StartedAt, r.FinishedAt, r.CancellationReason));
 
     public Task<RepairRequestResponse[]> List() =>
-        Responses(db.RepairRequests.OrderByDescending(r => r.Id)).ToArrayAsync();
+        Responses(VisibleRequests().OrderByDescending(r => r.Id)).ToArrayAsync();
 
     public async Task<RepairRequestResponse> Get(int id) =>
-        await Responses(db.RepairRequests.Where(r => r.Id == id)).SingleOrDefaultAsync()
+        await Responses(VisibleRequests().Where(r => r.Id == id)).SingleOrDefaultAsync()
         ?? throw new RequestRuleException(404, "Заявка не найдена.");
 
     private async Task<RepairRequest> Find(int id) =>
@@ -61,7 +64,7 @@ public sealed class RepairRequestService(AppDbContext db)
             Title = title,
             SiteId = body.SiteId,
             Description = description,
-            CreatedByUserId = DispatcherId
+            CreatedByUserId = actor.Id
         };
         db.RepairRequests.Add(item);
         return await Save(item);
@@ -86,12 +89,14 @@ public sealed class RepairRequestService(AppDbContext db)
     public async Task<RepairRequestResponse> Change(int id, ChangeStatus body)
     {
         var current = await Find(id);
+        if (current.AssigneeUserId != null && current.AssigneeUserId != actor.Id)
+            throw new RequestRuleException(403, "Заявка назначена другому инженеру.");
         if (body.Status is not ("New" or "InProgress" or "Closed" or "Cancelled"))
             throw new RequestRuleException(400, "Неизвестный статус.");
         if (body.Status == "Cancelled" ? string.IsNullOrWhiteSpace(body.CancellationReason)
                                        : body.CancellationReason != null)
             throw new RequestRuleException(400, "Причина обязательна только при отмене.");
-        if (body.Status == "InProgress" && current.AssigneeUserId is null)
+        if (current.AssigneeUserId is null)
             throw new RequestRuleException(409, "Сначала назначьте инженера.");
 
         switch (current.Status, body.Status)

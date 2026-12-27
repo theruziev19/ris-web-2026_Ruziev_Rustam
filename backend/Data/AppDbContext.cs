@@ -32,6 +32,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
         user.Property(u => u.Id).HasColumnName("id").UseIdentityByDefaultColumn().HasIdentityOptions(startValue: 20);
         user.Property(u => u.Name).HasColumnName("name").IsRequired();
         user.Property(u => u.Role).HasColumnName("role").IsRequired();
+        user.Property(u => u.Login).HasColumnName("login").HasMaxLength(80);
+        user.Property(u => u.PasswordHash).HasColumnName("password_hash");
+        user.HasIndex(u => u.Login).IsUnique();
         user.HasData(
             new User { Id = 3, Name = "Ольга Соколова", Role = "Dispatcher" },
             new User { Id = 5, Name = "Иван Орлов", Role = "Engineer" },

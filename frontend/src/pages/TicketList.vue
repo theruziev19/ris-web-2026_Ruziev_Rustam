@@ -4,6 +4,7 @@ import { Plus, Search } from '@lucide/vue'
 import TicketTable from '../components/TicketTable.vue'
 import { items, sites, notice } from '../ticketsStore.js'
 
+import { canCreate } from '../services/auth.js'
 import { getTickets } from '../api/tickets.js'
 
 const screen = ref('loading')
@@ -39,7 +40,7 @@ const tabs = { '': 'Все', New: 'Новые', InProgress: 'В работе', C
   <section>
     <div class="heading">
       <h1>Заявки на ремонт</h1>
-      <router-link class="primary" to="/new"><Plus aria-hidden="true"/>Новая заявка</router-link>
+      <router-link v-if="canCreate" class="primary" to="/new"><Plus aria-hidden="true"/>Новая заявка</router-link>
     </div>
     <p v-if="notice" role="status">{{ notice }}</p>
     <div v-if="screen === 'loading'" class="panel empty" role="status">Загрузка…</div>
@@ -48,7 +49,7 @@ const tabs = { '': 'Все', New: 'Новые', InProgress: 'В работе', C
       <button type="button" @click="loadTickets">Повторить</button>
     </div>
     <div v-else-if="screen === 'empty'" class="panel empty" role="status">
-      Записей пока нет. Создайте первую заявку.
+      Записей пока нет. <span v-if="canCreate">Создайте первую заявку.</span>
     </div>
     <div v-else class="panel">
       <div class="tools">

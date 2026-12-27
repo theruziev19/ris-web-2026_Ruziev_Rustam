@@ -1,0 +1,722 @@
+{
+  "info": {
+    "name": "ЛР11 · Вход и права на ремонтные заявки",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:5000"
+    },
+    {
+      "key": "id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "401 · Гость · создание",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/repair-requests",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Осмотр насоса Н-7\",\n  \"siteId\": 2,\n  \"description\": \"Посторонний шум при запуске насоса.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "401 · Гость · список",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/repair-requests"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "200 · Вход · dispatcher",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"dispatcher\",\n  \"password\": {{encodedPassword}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('encodedPassword', JSON.stringify(pm.environment.get('labPassword')));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Проверка данных\", () => {",
+              "  const result = pm.response.json();",
+              "  pm.expect(result.role).to.equal('Dispatcher');",
+              "  pm.expect(result).not.to.have.property('passwordHash');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "201 · Создать заявку",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/repair-requests",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Осмотр насоса Н-7\",\n  \"siteId\": 2,\n  \"description\": \"Посторонний шум при запуске насоса.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+              "pm.test(\"Проверка данных\", () => {",
+              "  const result = pm.response.json();",
+              "  pm.expect(result.status).to.equal('New');",
+              "  pm.expect(result.createdByUserId).to.equal(3);",
+              "  pm.collectionVariables.set('id', String(result.id));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "200 · Назначить инженера 5",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}/assignee",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assigneeUserId\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Проверка данных\", () => {",
+              "  const result = pm.response.json();",
+              "  pm.expect(result.assigneeUserId).to.equal(5);",
+              "  pm.expect(result.status).to.equal('New');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "403 · Диспетчер · смена статуса",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "200 · Вход · engineer17",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"engineer17\",\n  \"password\": {{encodedPassword}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('encodedPassword', JSON.stringify(pm.environment.get('labPassword')));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Проверка данных\", () => {",
+              "  const result = pm.response.json();",
+              "  pm.expect(result.role).to.equal('Engineer');",
+              "  pm.expect(result).not.to.have.property('passwordHash');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "403 · Инженер · создание",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/repair-requests",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Осмотр насоса Н-7\",\n  \"siteId\": 2,\n  \"description\": \"Посторонний шум при запуске насоса.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "403 · Инженер · назначение",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}/assignee",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assigneeUserId\": 17\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "403 · Чужая заявка · статус",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "404 · Чужая заявка · карточка",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 404\", () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "200 · Только свои заявки",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/repair-requests"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Проверка данных\", () => {",
+              "  const result = pm.response.json();",
+              "  pm.expect(result.every(item => item.assigneeUserId === 17)).to.equal(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "200 · Вход · engineer",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"engineer\",\n  \"password\": {{encodedPassword}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('encodedPassword', JSON.stringify(pm.environment.get('labPassword')));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Проверка данных\", () => {",
+              "  const result = pm.response.json();",
+              "  pm.expect(result.role).to.equal('Engineer');",
+              "  pm.expect(result).not.to.have.property('passwordHash');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "200 · Статус после отказа",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Проверка данных\", () => {",
+              "  const result = pm.response.json();",
+              "  pm.expect(result.status).to.equal('New');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "200 · Взять свою заявку в работу",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"InProgress\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Проверка данных\", () => {",
+              "  const result = pm.response.json();",
+              "  pm.expect(result.status).to.equal('InProgress');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "200 · Вход · chief",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"login\": \"chief\",\n  \"password\": {{encodedPassword}}\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.variables.set('encodedPassword', JSON.stringify(pm.environment.get('labPassword')));"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Проверка данных\", () => {",
+              "  const result = pm.response.json();",
+              "  pm.expect(result.role).to.equal('ChiefEngineer');",
+              "  pm.expect(result).not.to.have.property('passwordHash');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "200 · Главный инженер · просмотр",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+              "pm.test(\"Проверка данных\", () => {",
+              "  const result = pm.response.json();",
+              "  pm.expect(result.status).to.equal('InProgress');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "403 · Главный инженер · назначение",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}/assignee",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"assigneeUserId\": 5\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "403 · Главный инженер · смена статуса",
+      "request": {
+        "method": "PATCH",
+        "url": "{{baseUrl}}/api/repair-requests/{{id}}/status",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"status\": \"Closed\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "403 · Главный инженер · создание",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/repair-requests",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Осмотр насоса Н-7\",\n  \"siteId\": 2,\n  \"description\": \"Посторонний шум при запуске насоса.\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 403\", () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "204 · Выход",
+      "request": {
+        "method": "POST",
+        "url": "{{baseUrl}}/api/auth/logout"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 204\", () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "401 · Список после выхода",
+      "request": {
+        "method": "GET",
+        "url": "{{baseUrl}}/api/repair-requests"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,9 +1,11 @@
+using Microsoft.AspNetCore.Authorization;
 using Backend.Dtos;
 using Backend.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Backend.Controllers;
 
+[Authorize(Roles = "Dispatcher,Engineer,ChiefEngineer")]
 [ApiController]
 [Route("api/repair-requests")]
 [ProducesResponseType<ProblemDetails>(500)]
@@ -18,6 +20,7 @@ public sealed class RepairRequestsController(RepairRequestService service) : Con
     [ProducesResponseType<ProblemDetails>(404)]
     public Task<RepairRequestResponse> Get(int id) => service.Get(id);
 
+    [Authorize(Roles = "Dispatcher")]
     [HttpPost]
     [ProducesResponseType<RepairRequestResponse>(201)]
     [ProducesResponseType<ProblemDetails>(400)]
@@ -28,6 +31,7 @@ public sealed class RepairRequestsController(RepairRequestService service) : Con
         return CreatedAtAction(nameof(Get), new { id = item.Id }, item);
     }
 
+    [Authorize(Roles = "Dispatcher")]
     [HttpPatch("{id:int}/assignee")]
     [ProducesResponseType<RepairRequestResponse>(200)]
     [ProducesResponseType<ProblemDetails>(400)]
@@ -36,6 +40,7 @@ public sealed class RepairRequestsController(RepairRequestService service) : Con
     public Task<RepairRequestResponse> Assign(int id, AssignEngineer body)
         => service.Assign(id, body.AssigneeUserId);
 
+    [Authorize(Roles = "Engineer")]
     [HttpPatch("{id:int}/status")]
     [ProducesResponseType<RepairRequestResponse>(200)]
     [ProducesResponseType<ProblemDetails>(400)]
