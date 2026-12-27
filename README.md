@@ -1,6 +1,6 @@
 # 🔧 Система заявок на ремонт насосного оборудования
 
-**ЛР6 · Клиент API и mock**<br>
+**ЛР7 · Каркас ASP.NET Core Web API**<br>
 КГЭУ · РИС и Web · семестр 1, 2026/2027
 
 > ⚠️ **Статус темы:** запас, ждём утверждения преподавателем. Временная тема — заявки на ремонт насосного оборудования энергопредприятия.
@@ -36,7 +36,26 @@
 | ЛР4 | Компоненты и маршруты Vue | [Отчёт и проверка](docs/reports/lab-04.md) |
 | ЛР5 | Форма и список в памяти | [Проверка формы и сброса данных](docs/reports/lab-05.md) |
 | ЛР6 | Клиент API и mock | [Отчёт и снимки Network](docs/reports/lab-06.md) |
-| ЛР7–ЛР13 | Последующие работы курса | Будут добавляться в этот же репозиторий |
+| ЛР7 | Каркас ASP.NET Core Web API | [Отчёт и проверка доступности](docs/reports/lab-07.md) |
+| ЛР8–ЛР13 | Последующие работы курса | Будут добавляться в этот же репозиторий |
+
+## Запуск сервера ЛР7
+
+Нужен .NET SDK 10. Проверено на версии 10.0.405. Из корня репозитория выполните команды
+
+```bash
+cd backend
+dotnet restore
+dotnet run
+```
+
+Профиль `http` запускает API в среде Development по адресу `http://localhost:5000`. Оставьте терминал открытым.
+
+1. Откройте [Swagger](http://localhost:5000/swagger). После перенаправления на [страницу Swagger UI](http://localhost:5000/swagger/index.html) видны два GET-маршрута. Выберите `/health`, затем **Try it out** и **Execute**.
+2. Отдельно откройте [GET /health](http://localhost:5000/health). Ожидается HTTP `200` и текст `ok`. Это проверка доступности процесса (liveness). Она не проверяет создание заявки или сохранение данных.
+3. Откройте [GET /info](http://localhost:5000/info). В JSON должны быть имя приложения, среда `Development` и пометка «ЛР7».
+
+Для остановки нажмите Ctrl+C. В ЛР7 Vue работает отдельно. Данные заявок пока хранятся в памяти клиентского mock и пропадают после перезапуска клиента или перезагрузки вкладки. Серверное создание заявок появится в ЛР8.
 
 ## Запуск клиента ЛР3–ЛР6
 
@@ -77,6 +96,7 @@ npm run dev
 ```text
 .
 ├── README.md
+├── backend/
 ├── frontend/
 └── docs/
     ├── reports/
@@ -87,7 +107,8 @@ npm run dev
     │   ├── lab-06.md
     │   ├── ok6.jpg
     │   ├── fail6.jpg
-    │   └── offline6.jpg
+    │   ├── offline6.jpg
+    │   └── lab-07.md
     ├── project-proposal.md
     ├── lab-01-requirements.md
     ├── architecture.md
@@ -104,5 +125,6 @@ npm run dev
 - [Методичка ЛР4](https://martitrofan.github.io/ris-web-labs-2026/#/labs/04/method)
 - [Методичка ЛР5](https://martitrofan.github.io/ris-web-labs-2026/#/labs/05/method)
 - [Методичка ЛР6](https://martitrofan.github.io/ris-web-labs-2026/#/labs/06/method)
+- [Методичка ЛР7](https://martitrofan.github.io/ris-web-labs-2026/#/labs/07/method)
 - [Официальный репозиторий материалов курса](https://github.com/martitrofan/ris-web-labs-2026)
 - [Пример проекта лабораторных](https://github.com/martitrofan/labs_samples)

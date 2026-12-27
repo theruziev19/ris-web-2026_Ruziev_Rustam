@@ -5,3 +5,11 @@ dist/
 .env
 .env.*
 !.env.example
+**/bin/
+**/obj/
+*.user
+*.suo
+*.pfx
+*.p12
+.vs/
+.idea/
