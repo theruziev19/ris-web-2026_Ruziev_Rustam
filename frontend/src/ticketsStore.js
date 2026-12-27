@@ -21,10 +21,12 @@ export const items = ref([
     description: 'Осмотр уже выполнен при замене муфты.' }
 ])
 
-export function addTicket({ title, description, siteId }) {
+let nextId = Math.max(...items.value.map(item => item.id)) + 1
+
+export function addItem({ title, description, siteId }) {
   const number = 'НР-' + String(nextNumber++).padStart(4, '0')
   items.value.unshift({
-    id: items.value[0].id + 1, number, title, description, siteId, status: 'New'
+    id: nextId++, number, title, description, siteId, status: 'New'
   })
   notice.value = 'Заявка ' + number + ' добавлена в журнал до перезагрузки страницы.'
 }
