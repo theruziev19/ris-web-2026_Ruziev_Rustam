@@ -15,3 +15,7 @@ dist/
 .idea/
 appsettings.Local.json
 secrets.json
+*.dump
+*.backup
+*.sql.gz
+*.pgdump

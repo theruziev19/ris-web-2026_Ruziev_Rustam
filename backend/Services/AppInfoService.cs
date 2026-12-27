@@ -7,5 +7,5 @@ public sealed class AppInfoService(IHostEnvironment environment) : IAppInfoServi
     public AppInfo GetInfo() => new(
         "Казань-1 · Заявки на ремонт насосного оборудования",
         environment.EnvironmentName,
-        "ЛР11");
+        "ЛР12");
 }

@@ -26,10 +26,16 @@ async function loadTickets() {
 
 onMounted(loadTickets)
 onUnmounted(() => { active = false; notice.value = '' })
+function updateTicket(ticket) {
+  items.value = items.value.map(item => item.id === ticket.id ? ticket : item)
+  if (filter.value !== ticket.status) filter.value = ''
+  notice.value = 'Заявка ' + ticket.number + ' обновлена.'
+}
+
 const query = ref('')
 const filter = ref('')
 const matching = computed(() => items.value.filter(item =>
-  [item.number, item.title, item.siteId, sites[item.siteId]].join(' ')
+  [item.number, item.title, item.siteId, item.siteName || sites[item.siteId]].join(' ')
     .toLowerCase().includes(query.value.trim().toLowerCase())
 ))
 const visible = computed(() => matching.value.filter(item => !filter.value || item.status === filter.value))
@@ -64,7 +70,7 @@ const tabs = { '': 'Все', New: 'Новые', InProgress: 'В работе', C
           <input v-model="query" type="search" placeholder="Номер, тема или участок">
         </label>
       </div>
-      <TicketTable :items="visible" />
+      <TicketTable :items="visible" @updated="updateTicket" />
       <div v-if="!visible.length" class="empty">Заявок не найдено
         <button type="button" @click="query = filter = ''">Сбросить фильтры</button>
       </div>
