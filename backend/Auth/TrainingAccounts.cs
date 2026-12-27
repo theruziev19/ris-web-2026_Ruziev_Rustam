@@ -10,8 +10,11 @@ public static class TrainingAccounts
     // Только для локального Development. Не меняем пароли уже созданных аккаунтов.
     public static async Task InitializeAsync(IServiceProvider services, string password)
     {
-        if (password.Length < 12)
-            throw new InvalidOperationException("Учебный пароль должен содержать минимум 12 символов.");
+        // LoginRequest и однострочное поле входа должны принять исходное значение.
+        if (password.Length is < 12 or > 256 || string.IsNullOrWhiteSpace(password)
+            || password.Contains('\r') || password.Contains('\n'))
+            throw new InvalidOperationException(
+                "Учебный пароль должен содержать от 12 до 256 символов без переносов строк и не состоять из пробелов.");
 
         using var scope = services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
