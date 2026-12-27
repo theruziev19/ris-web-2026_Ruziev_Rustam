@@ -1,10 +1,30 @@
 <script setup>
-import { computed, ref, onUnmounted } from 'vue'
+import { computed, ref, onMounted, onUnmounted } from 'vue'
 import { Plus, Search } from '@lucide/vue'
 import TicketTable from '../components/TicketTable.vue'
 import { items, sites, notice } from '../ticketsStore.js'
 
-onUnmounted(() => { notice.value = '' })
+import { getTickets } from '../api/tickets.js'
+
+const screen = ref('loading')
+const failure = ref('')
+let active = true
+
+async function loadTickets() {
+  screen.value = 'loading'
+  try {
+    const result = await getTickets()
+    if (!active) return
+    items.value = result
+    screen.value = result.length ? 'data' : 'empty'
+  } catch (error) {
+    failure.value = error.message
+    screen.value = 'error'
+  }
+}
+
+onMounted(loadTickets)
+onUnmounted(() => { active = false; notice.value = '' })
 const query = ref('')
 const filter = ref('')
 const matching = computed(() => items.value.filter(item =>
@@ -22,7 +42,15 @@ const tabs = { '': 'Все', New: 'Новые', InProgress: 'В работе', C
       <router-link class="primary" to="/new"><Plus aria-hidden="true"/>Новая заявка</router-link>
     </div>
     <p v-if="notice" role="status">{{ notice }}</p>
-    <div class="panel">
+    <div v-if="screen === 'loading'" class="panel empty" role="status">Загрузка…</div>
+    <div v-else-if="screen === 'error'" class="panel empty">
+      <p role="alert">{{ failure }}</p>
+      <button type="button" @click="loadTickets">Повторить</button>
+    </div>
+    <div v-else-if="screen === 'empty'" class="panel empty" role="status">
+      Записей пока нет. Создайте первую заявку.
+    </div>
+    <div v-else class="panel">
       <div class="tools">
         <div class="tabs" role="group" aria-label="Фильтр по статусу">
           <button v-for="(label, key) in tabs" :key="key" type="button"
