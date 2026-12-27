@@ -1,6 +1,6 @@
 # 🔧 Система заявок на ремонт насосного оборудования
 
-**ЛР12 · Сквозная сборка**<br>
+**ЛР13 · Предзащита**<br>
 КГЭУ · РИС и Web · семестр 1, 2026/2027
 
 > ⚠️ **Статус темы:** запас, ждём утверждения преподавателем. Временная тема — заявки на ремонт насосного оборудования энергопредприятия.
@@ -25,35 +25,37 @@
 | Статусы | `New` → `InProgress` → `Closed` или `Cancelled` |
 | Стек курса | Vue 3 · ASP.NET Core · PostgreSQL |
 
-## Развёртывание ЛР12 с нуля
+## Развёртывание ЛР13 с нуля
 
-[Критерии приёмки](docs/acceptance-check.md) · [Снимки и результаты](docs/reports/lab-12.md) · [Известные ограничения](docs/known-defects.md)
+[Критерии приёмки](docs/acceptance-check.md) · [Снимки и результаты](docs/reports/lab-13.md) · [Демо на 7 минут](docs/predefense-check.md) · [Записка](docs/kursovaya-zapiska.md) · [Известные ограничения](docs/known-defects.md)
 
 | Компонент | Проверенные версии | Адрес |
 |---|---|---|
 | Клиент | Node.js 22.23.5, npm 10.9.9, Vue 3.5.48, Vite 7.3.8 | [Вход](http://localhost:5173/login) |
 | API | .NET SDK 10.0.405, ASP.NET Core 10, EF Core 10.0.16, Npgsql EF Core 10.0.4 | [Swagger](http://localhost:5000/swagger) |
-| База | PostgreSQL 17.12 | Локальный экземпляр, порт 5432, база `course_repairs_12` |
+| База | PostgreSQL 17.12 | Локальный экземпляр, порт 5432, база `course_repairs_13` |
 
-Команды приведены для Bash. Нужны запущенный PostgreSQL, `createdb` и `psql` в PATH, локальная роль с правом создать базу, .NET SDK и Node.js с npm. Откройте два терминала в корне клонированного репозитория. Если оболочка — zsh, выполните `bash` в каждом терминале.
+Команды приведены для Bash. Нужны запущенный PostgreSQL, `createdb` и `psql` в PATH, локальная роль с правом создать базу, .NET SDK и Node.js с npm. Для чистой проверки возьмите свежую копию `main` через `git clone https://github.com/theruziev19/ris-web-2026_Ruziev_Rustam.git` с доступом на чтение. Откройте два терминала в корне клонированного репозитория. Если оболочка — zsh, выполните `bash` в каждом терминале.
 
 ### Терминал 1. База и API
 
-Один раз создайте пустую учебную базу. В командах ниже замените `postgres` именем своей локальной роли. Для входа по паролю утилиты PostgreSQL запросят его интерактивно.
+Один раз создайте пустую учебную базу. Если база уже создана для ЛР13, пропустите `createdb`. Для локального сокета укажите его каталог вместо localhost в `PGHOST` ещё до запуска `createdb`. В командах ниже замените `postgres` именем своей локальной роли. Для входа по паролю утилиты PostgreSQL запросят его интерактивно.
 
 ```bash
-export PGHOST=localhost PGPORT=5432 PGUSER=postgres PGDATABASE=course_repairs_12
-createdb course_repairs_12
+export PGHOST=localhost PGPORT=5432 PGUSER=postgres PGDATABASE=course_repairs_13
+createdb course_repairs_13
 cd backend
 dotnet restore
 export PATH="$PATH:$HOME/.dotnet/tools"
-dotnet tool install --global dotnet-ef --version 10.0.16
+if ! command -v dotnet-ef >/dev/null; then
+  dotnet tool install --global dotnet-ef --version 10.0.16
+fi
 dotnet ef --version
 ```
 
-Если база уже создана для ЛР12, пропустите `createdb`. Если инструмент установлен, пропустите установку и проверьте версию. Для обновления старой версии используйте `dotnet tool update --global dotnet-ef --version 10.0.16`.
+Проверьте версию инструмента. Для обновления старой версии используйте `dotnet tool update --global dotnet-ef --version 10.0.16`.
 
-В том же терминале задайте строку подключения для ключа `ConnectionStrings:Default`. При запросе введите строку по образцу `Host=localhost;Port=5432;Database=course_repairs_12;Username=postgres;Password=<локальный пароль>` со своими значениями. При использовании локального сокета укажите его каталог вместо localhost в `PGHOST` и `Host`. Для peer-аутентификации используйте свою роль и опустите параметр Password. Не записывайте строку в репозиторий.
+В том же терминале задайте строку подключения для ключа `ConnectionStrings:Default`. При запросе введите строку по образцу `Host=localhost;Port=5432;Database=course_repairs_13;Username=postgres;Password=<локальный пароль>` со своими значениями. При использовании локального сокета укажите его каталог вместо localhost в `PGHOST` и `Host`. Для peer-аутентификации используйте свою роль и опустите параметр Password. Не записывайте строку в репозиторий.
 
 ```bash
 IFS= read -rs -p "Строка подключения Npgsql: " ConnectionStrings__Default
@@ -104,17 +106,17 @@ VITE_API_BASE_URL=http://localhost:5000
 | `engineer17`, `engineer18` | Другие инженеры № 17 и 18 |
 | `chief` | Главный инженер, доступ на чтение |
 
-1. Войдите как `dispatcher`. В DevTools откройте Network → Fetch/XHR. Через «Новая заявка» введите тему «Вибрация привода насоса Н-12», выберите «№ 7 · Машинный зал» и укажите описание «При пуске слышен стук со стороны муфты». Создайте заявку.
+1. Войдите как `dispatcher`. В DevTools откройте Network → Fetch/XHR. Через «Новая заявка» введите тему «Падение давления на насосе Н-13», выберите «№ 7 · Машинный зал» и укажите описание «Давление на выходе ниже нормы. Проверить герметичность соединений». Создайте заявку.
 2. Запишите `id` и `number` из строки и из Response запроса `POST /api/repair-requests` с кодом `201`. Нажмите на тему, выберите «Иван Орлов» и нажмите «Назначить». Инженер появится в карточке, статус останется «Новая».
-3. Выйдите, войдите как `engineer`, раскройте ту же заявку и нажмите «Взять в работу». После `PATCH /status` должен появиться статус «В работе». [Проверка прав другого инженера](docs/acceptance-check.md) выполняется для того же id.
-4. В первом терминале остановите API через Ctrl+C. Подставьте **свой** id вместо 1. Выполните запрос и снова запустите API.
+3. Выйдите, войдите как `engineer`, раскройте ту же заявку и нажмите «Взять в работу». После `PATCH /status` должен появиться статус «В работе». Затем [проверьте отказы](docs/acceptance-check.md) при создании без входа (401) и при попытке другого инженера изменить ту же заявку (403).
+4. Выйдите из аккаунта другого инженера. В первом терминале остановите только API через Ctrl+C. Подставьте **свой** id вместо 1. Выполните запрос и снова запустите API с прежней строкой подключения.
 
 ```bash
-psql -X -d course_repairs_12 -c "SELECT id, number, title, status, assignee_user_id FROM repair_requests WHERE id = 1;"
+psql -X -d course_repairs_13 -c "SELECT id, number, title, status, assignee_user_id FROM repair_requests WHERE id = 1;"
 dotnet run
 ```
 
-5. Обновите журнал и сравните номер, id, инженера и статус. Если сеанс истёк, войдите заново. Для запроса одной записи откройте `http://localhost:5000/api/repair-requests/1` в том же браузере, заменив 1 своим id.
+5. Войдите снова как `engineer` и сравните номер, id, инженера и статус с результатом SQL. Для запроса одной записи откройте `http://localhost:5000/api/repair-requests/1` в том же браузере, заменив 1 своим id.
 
 Назначение и начало работ доступны в UI. Завершение и отмена пока выполняются через Swagger. Остальные ограничения и способы проверки собраны в [списке дефектов](docs/known-defects.md).
 
@@ -142,7 +144,7 @@ dotnet run
 | ЛР10 | EF Core и PostgreSQL | [Миграции](backend/Migrations/) · [Отчёт и рестарт-тест](docs/reports/lab-10.md) |
 | ЛР11 | Вход и права | [Матрица ролей](docs/role-matrix.md) · [Отчёт](docs/reports/lab-11.md) · [Коллекция](docs/api-collection/lab-11.postman_collection.json) |
 | ЛР12 | Сквозная сборка | [Отчёт](docs/reports/lab-12.md) · [Приёмка](docs/acceptance-check.md) · [Дефекты](docs/known-defects.md) |
-| ЛР13 | Предзащита | Следующая работа |
+| ЛР13 | Предзащита | [Отчёт](docs/reports/lab-13.md) · [План и очные проверки](docs/predefense-check.md) · [Пояснительная записка](docs/kursovaya-zapiska.md) |
 
 ## 🗂 Документы ЛР1
 
@@ -170,5 +172,6 @@ dotnet run
 - [Методичка ЛР10](https://martitrofan.github.io/ris-web-labs-2026/#/labs/10/method)
 - [Методичка ЛР11](https://martitrofan.github.io/ris-web-labs-2026/#/labs/11/method)
 - [Методичка ЛР12](https://martitrofan.github.io/ris-web-labs-2026/#/labs/12/method)
+- [Методичка ЛР13](https://martitrofan.github.io/ris-web-labs-2026/#/labs/13/method)
 - [Официальный репозиторий материалов курса](https://github.com/martitrofan/ris-web-labs-2026)
 - [Пример проекта лабораторных](https://github.com/martitrofan/labs_samples)
